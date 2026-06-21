@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>校园外卖配送</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="container" id="app">
+
+<!-- 登录页 -->
+<div id="page-login" class="login-page">
+  <div class="login-logo">🍔</div>
+  <h2 style="margin-bottom:40px;color:#ff6b35">校园外卖配送</h2>
+  <div class="login-tabs">
+    <div class="login-tab active" onclick="switchLoginTab(0)">手机号登录</div>
+    <div class="login-tab" onclick="switchLoginTab(1)">微信登录</div>
+  </div>
+  <div id="sms-login" style="width:100%">
+    <div class="input-group"><input class="input" type="tel" id="login-phone" placeholder="请输入手机号" maxlength="11"></div>
+    <div class="input-group code-row">
+      <input class="input" type="text" id="login-code" placeholder="验证码" maxlength="6">
+      <button class="send-btn" id="send-code-btn" onclick="sendSmsCode()">获取验证码</button>
+    </div>
+    <button class="btn btn-primary" onclick="smsLogin()">登录</button>
+    <p style="text-align:center;color:#999;font-size:12px;margin-top:16px">未注册自动注册</p>
+  </div>
+  <div id="wx-login" class="hidden" style="width:100%">
+    <button class="btn btn-primary" onclick="wechatLogin()" style="background:#07c160">微信一键登录</button>
+    <p style="text-align:center;color:#999;font-size:12px;margin-top:16px">需在微信环境中打开</p>
+  </div>
+</div>
+
+<!-- 首页 -->
+<div id="page-index" class="hidden">
+  <div class="search-bar">
+    <input type="text" id="search-keyword" placeholder="搜索商家" onkeydown="if(event.keyCode===13)searchMerchants()">
+    <button class="btn btn-primary" style="width:auto;padding:10px 20px" onclick="searchMerchants()">搜索</button>
+  </div>
+  <div class="section" id="merchant-list"></div>
+</div>
+
+<!-- 商家详情 -->
+<div id="page-merchant" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('index')">←</span><span class="title" id="merchant-name">商家详情</span><span></span></div>
+  <div style="display:flex;height:calc(100vh - 44px)">
+    <div style="width:100px;background:#fff;overflow-y:auto;border-right:1px solid #eee" id="cate-nav"></div>
+    <div style="flex:1;overflow-y:auto;padding:10px" id="dish-list"></div>
+  </div>
+  <div class="bottom-bar" id="cart-bar" style="bottom:0"><span class="total">购物车: <span id="cart-count">0</span>件</span><button class="submit-btn" onclick="goToCheckout()">去结算</button></div>
+</div>
+
+<!-- 购物车 -->
+<div id="page-cart" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('index')">←</span><span class="title">购物车</span><span style="color:#fff;font-size:13px;cursor:pointer" onclick="clearCart()">清空</span></div>
+  <div class="section" id="cart-items"></div>
+  <div class="bottom-bar"><span class="total">合计: ¥<span id="cart-total">0.00</span></span><button class="submit-btn" onclick="createOrder()">提交订单</button></div>
+</div>
+
+<!-- 下单页 -->
+<div id="page-checkout" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('cart')">←</span><span class="title">确认下单</span><span></span></div>
+  <div class="section">
+    <div class="card" onclick="showPage('address')">
+      <strong>收货地址</strong>
+      <p id="checkout-addr" style="margin-top:8px;color:#999">请选择地址</p>
+    </div>
+    <div class="card">
+      <strong>订单金额</strong>
+      <p style="margin-top:8px;font-size:20px;color:#ff6b35;font-weight:bold">¥<span id="checkout-total">0.00</span></p>
+    </div>
+    <div class="form-label">备注</div>
+    <input class="input" id="checkout-remark" placeholder="无">
+    <button class="btn btn-primary" style="margin-top:20px" onclick="submitOrder()">提交订单</button>
+  </div>
+</div>
+
+<!-- 订单列表 -->
+<div id="page-orders" class="hidden">
+  <div class="navbar"><span class="title">我的订单</span></div>
+  <div class="section" id="order-list"></div>
+</div>
+
+<!-- 订单详情 -->
+<div id="page-order-detail" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('orders')">←</span><span class="title">订单详情</span><span></span></div>
+  <div class="section" id="order-detail-content"></div>
+</div>
+
+<!-- 地址管理 -->
+<div id="page-address" class="hidden">
+  <div class="navbar"><span class="back" onclick="historyBack()">←</span><span class="title">收货地址</span><span></span></div>
+  <div class="section" id="address-list"></div>
+  <div style="padding:16px"><button class="btn btn-primary" onclick="showAddressForm()">新增地址</button></div>
+</div>
+
+<!-- 地址表单 -->
+<div id="page-address-form" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('address')">←</span><span class="title" id="addr-form-title">新增地址</span><span></span></div>
+  <div class="section">
+    <div class="input-group"><div class="form-label">联系人</div><input class="input" id="addr-name" placeholder="请输入"></div>
+    <div class="input-group"><div class="form-label">手机号</div><input class="input" id="addr-phone" placeholder="请输入"></div>
+    <div class="input-group"><div class="form-label">省/市/区</div><input class="input" id="addr-region" placeholder="如: 江苏省 南京市 江宁区"></div>
+    <div class="input-group"><div class="form-label">详细地址</div><input class="input" id="addr-detail" placeholder="街道门牌号"></div>
+    <button class="btn btn-primary" onclick="saveAddress()">保存</button>
+  </div>
+</div>
+
+<!-- AI助手 -->
+<div id="page-chat" class="chat-page hidden">
+  <div class="navbar"><span class="title">AI智能助手</span></div>
+  <div class="chat-list" id="chat-list">
+    <div style="text-align:center;color:#999;padding:40px 20px;line-height:1.8" id="chat-welcome">加载中...</div>
+  </div>
+  <div class="quick-tags" id="quick-tags"></div>
+  <div class="chat-input-bar">
+    <input type="text" id="chat-input" placeholder="输入问题..." onkeydown="if(event.keyCode===13)sendChat()">
+    <button onclick="sendChat()">发送</button>
+  </div>
+</div>
+
+<!-- 个人中心 -->
+<div id="page-user" class="hidden">
+  <div class="navbar"><span class="title">我的</span></div>
+  <div style="background:#ff6b35;padding:30px 20px;color:#fff">
+    <p style="font-size:20px;font-weight:bold" id="user-nickname">用户</p>
+    <p style="font-size:13px;opacity:0.8" id="user-phone">未绑定</p>
+    <p style="font-size:12px;opacity:0.6;margin-top:4px" id="user-role"></p>
+  </div>
+  <div style="margin-top:10px">
+    <div class="card card-full" style="padding:14px 16px;cursor:pointer" onclick="showPage('address')"><span>📍 收货地址管理</span><span style="float:right;color:#ccc">></span></div>
+    <div class="card card-full" style="padding:14px 16px;cursor:pointer" onclick="showPage('rider')"><span>🛵 骑手中心</span><span style="float:right;color:#ccc">></span></div>
+    <div class="card card-full" style="padding:14px 16px;cursor:pointer" onclick="showPage('admin')" id="admin-entry" style="display:none"><span>📊 后台管理</span><span style="float:right;color:#ccc">></span></div>
+    <div class="card card-full" style="padding:14px 16px;cursor:pointer;color:#f44336" onclick="logout()">退出登录</div>
+  </div>
+</div>
+
+<!-- 骑手 -->
+<div id="page-rider" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('user')">←</span><span class="title">骑手中心</span><span></span></div>
+  <div class="section" id="rider-content"></div>
+</div>
+
+<!-- 后台 -->
+<div id="page-admin" class="hidden">
+  <div class="navbar"><span class="back" onclick="showPage('user')">←</span><span class="title">后台管理</span><span></span></div>
+  <div class="section" id="admin-content"></div>
+</div>
+
+<!-- 评价 -->
+<div id="page-review" class="hidden">
+  <div class="navbar"><span class="back" onclick="historyBack()">←</span><span class="title">评价</span><span></span></div>
+  <div class="section">
+    <div style="text-align:center;font-size:30px;margin-bottom:16px">
+      <span style="cursor:pointer;color:#ddd" id="star1" onclick="setRating(1)">★</span>
+      <span style="cursor:pointer;color:#ddd" id="star2" onclick="setRating(2)">★</span>
+      <span style="cursor:pointer;color:#ddd" id="star3" onclick="setRating(3)">★</span>
+      <span style="cursor:pointer;color:#ddd" id="star4" onclick="setRating(4)">★</span>
+      <span style="cursor:pointer;color:#ddd" id="star5" onclick="setRating(5)">★</span>
+    </div>
+    <textarea class="input" id="review-content" rows="4" placeholder="说说你的评价..." style="resize:none;height:120px"></textarea>
+    <button class="btn btn-primary" style="margin-top:16px" onclick="submitReview()">提交评价</button>
+  </div>
+</div>
+
+</div><!-- #app -->
+
+<!-- TabBar -->
+<nav class="tabbar" id="tabbar">
+  <div class="tab active" onclick="showPage('index')"><span class="icon">🏠</span>首页</div>
+  <div class="tab" onclick="showPage('orders')"><span class="icon">📋</span>订单</div>
+  <div class="tab" onclick="showPage('chat')"><span class="icon">🤖</span>AI助手</div>
+  <div class="tab" onclick="showPage('cart')"><span class="icon">🛒</span>购物车</div>
+  <div class="tab" onclick="showPage('user')"><span class="icon">👤</span>我的</div>
+</nav>
+
+<script src="js/api.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
